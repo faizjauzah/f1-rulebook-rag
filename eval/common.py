@@ -169,7 +169,7 @@ def config_snapshot() -> Dict[str, Any]:
 
 def strip_citations(text: str) -> str:
     """Remove [1] markers before judging; they are provenance, not claims."""
-    cleaned = re.sub(r"\[\d+\]", " ", text or "")
+    cleaned = re.sub(r"\[(?:Sources?\s*)?\d+\]", " ", text or "")
     return re.sub(r"\s+", " ", cleaned).strip()
 
 

@@ -18,6 +18,24 @@ MAX_CONTEXT_CHARS = int(os.getenv("LLM_MAX_CONTEXT_CHARS", "12000"))   # total e
 MIN_SOURCE_CHARS = 300                                                   # don't send a source squeezed below this
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "1500"))               # answer budget (reasoning models: raise)
 
+# One refusal sentence for the whole app. The model is told to output it verbatim when the
+# excerpts don't address the question; routes.py drops the sources when it sees it.
+REFUSAL_ANSWER = (
+    "I couldn't find any relevant F1 regulations to answer your question. "
+    "Please try rephrasing or ask about a different topic covered in the 2026 F1 regulations."
+)
+
+# Small models paraphrase, so match the shape of the sentence rather than the exact string.
+_REFUSAL_RE = re.compile(
+    r"(couldn'?t|could not|can'?t|cannot)\s+find\s+any\s+relevant"
+    r"|no\s+relevant\s+(f1\s+)?regulations",
+    re.IGNORECASE,
+)
+
+
+def is_refusal(answer: str) -> bool:
+    return bool(_REFUSAL_RE.search(answer or ""))
+
 # ---------------------------------------------------------------------------
 # Tunables for "which paragraph supports the answer"
 # ---------------------------------------------------------------------------
@@ -62,12 +80,12 @@ def _build_context(chunks: List[Dict[str, Any]]) -> str:
 def generate_answer(question: str, chunks: List[Dict[str, Any]]) -> str:
     """Generate answer using LLM based on retrieved chunks."""
     if not chunks:
-        return "I couldn't find any relevant F1 regulations to answer your question. Please try rephrasing or ask about a different topic covered in the 2026 F1 regulations."
+        return REFUSAL_ANSWER
 
     context = _build_context(chunks)
 
     # Build prompt
-    prompt = f"""You are an expert on FIA Formula 1 regulations. Answer the following question based ONLY on the provided regulation excerpts. If the excerpts don't contain enough information to answer the question, say so.
+    prompt = f"""You are an expert on FIA Formula 1 regulations. Answer the following question based ONLY on the provided regulation excerpts.
 
 Question: {question}
 
@@ -76,7 +94,10 @@ Relevant Regulations:
 
 Tables in the excerpts are written as rows of cells separated by " | " ("-" means an empty cell). Read the header rows first to see which column is which before you quote a value.
 
-Answer the question clearly and concisely in Markdown, citing specific article numbers when relevant. After each statement, cite the excerpt it comes from with its source number in square brackets, for example [1] or [2][3]. Only cite excerpts you actually used."""
+If the excerpts do not directly address the question, reply with exactly this sentence and nothing else, without citations:
+{REFUSAL_ANSWER}
+
+Otherwise, answer the question clearly and concisely in Markdown, citing specific article numbers when relevant. After each statement, cite the excerpt it comes from with its source number in square brackets, for example [1] or [2][3]. Only cite excerpts you actually used."""
 
     # Call the local model server
     client = build_client(config.llm_base_url, LLM_TIMEOUT_S)

@@ -30,7 +30,7 @@ REFUSAL_RE = re.compile(
     r"unable to find|not in the (provided )?regulations)",
     re.IGNORECASE,
 )
-CITATION_RE = re.compile(r"\[(\d+)\]")
+CITATION_RE = re.compile(r"\[(?:Sources?\s*)?(\d+)\]")  # gemma also writes "[Source 1]"
 
 RAGAS_COLUMNS = {
     "faithfulness": "faithfulness",

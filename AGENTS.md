@@ -68,7 +68,6 @@ Metadata stored per chunk: `section`, `section_name`, `issue`, `date`, `doc_titl
 | `LOCAL_API_KEY` | `lm-studio` | Key sent to the local server |
 | `TOP_K` | `5` | Sources returned per query |
 | `SIMILARITY_THRESHOLD` | `0.6` | Min similarity to keep a source |
-| `REFUSAL_THRESHOLD` | `0.7` | Refuse (no sources) when best similarity is below this |
 | `PDF_DIRECTORY` | `PDFs` | PDF input dir |
 | `MAX_CHUNK_CHARS` | `800` | Max chars per chunk part |
 | `MAX_CHUNK_TOKENS` | `400` | Estimated token cap per embedded chunk |
@@ -110,6 +109,7 @@ Static UI served from `app/static/index.html` at root `/`. The UI consumes the s
 ### Generation (`app/services/generation.py`)
 
 - Prompt instructs the LLM to cite sources as `[1]`, `[2]`, … matching the `ref` numbers.
+- Refusal is the model's decision: the prompt requires `REFUSAL_ANSWER` verbatim when the excerpts don't address the question, `is_refusal()` detects it, and `routes.py` then returns no sources. There is no similarity-based scope gate (see `docs/adr/0002-similarity-is-not-a-scope-signal.md`).
 - `format_sources(chunks, answer, question)` builds the API source list, including a heuristic highlight: paragraphs are scored by overlap with question/answer tokens (numeric codes weighted 3×, normalized by `sqrt(paragraph size)`); the best paragraph(s) get `highlight: true`. A source with no strong match gets no highlight.
 - Each source is marked `cited: true` if its `ref` appears in the answer's citations.
 
@@ -119,7 +119,7 @@ Static UI served from `app/static/index.html` at root `/`. The UI consumes the s
 
 ## Eval
 
-33 questions in `eval/questions.json`: 30 verified positives (easy/medium/hard, with human-written `reference` answers and `reference_clauses`) plus 3 out-of-scope negative questions. Results write to `eval/runs/<run-id>/` (`samples.jsonl`, `scores.json`, `scores.csv`, `summary.md`). `eval/runs/` and `eval/drafts/` are gitignored; the committed baseline lives under `eval/runs/`.
+36 questions in `eval/questions.json`: 33 verified positives (easy/medium/hard, with human-written `reference` answers and `reference_clauses`; three phrased the way a user would ask) plus 3 out-of-scope negative questions. Results write to `eval/runs/<run-id>/` (`samples.jsonl`, `scores.json`, `scores.csv`, `summary.md`). `eval/runs/` and `eval/drafts/` are gitignored; the committed baseline lives under `eval/runs/`.
 
 The suite is RAGAS-based (`ragas==0.4.3`): `Faithfulness`, `LLMContextRecall`, `LLMContextPrecisionWithReference`, `AnswerCorrectness`, plus deterministic checks (`clause_recall`, `citations_resolve`, `has_citation`, `cited_ratio`, `uncited_sources`, latency/source counts). One RAGAS context = one retrieved Source (whole clause), including uncited sources. Only `verified: true` positive questions enter RAGAS aggregates; negatives are scored separately. The judge (`config.yaml` → `evaluation.judge_model`, default `qwen/qwen3.5-9b`) must differ from the generator; `./run.sh eval` swaps them via the `lms` CLI (16 GB RAM holds one chat model at a time). `--keep-judge` skips restoring the generator.
 

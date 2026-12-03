@@ -37,7 +37,16 @@ The 1-based number in square brackets that ties an answer sentence to a source, 
 How a source was found: `article_number` when the question named a clause code, `semantic` when vector similarity found it.
 
 **Similarity**:
-`1 - cosine distance` between the question embedding and a chunk embedding. Compared against a threshold to decide whether a source is relevant at all.
+`1 - cosine distance` between the question embedding and a chunk embedding. Compared against `similarity_threshold` to decide whether a source is shown at all. It says how close the wording is, not whether the question is answerable from the regulations.
+_Avoid_: Relevance score, match confidence
+
+**In scope / Out of scope**:
+Whether the regulations contain the answer to a question. Not the same as a low similarity: a vaguely worded in-scope question ("Explain to me the F1 world championship") scores lower than a crisply worded out-of-scope one ("Formula 2 team budget"). See [ADR 0002](docs/adr/0002-similarity-is-not-a-scope-signal.md).
+_Avoid_: Irrelevant, no match, low score
+
+**Refusal**:
+The fixed sentence returned when the excerpts do not answer the question, with no sources attached. The generator decides by reading the excerpts; no similarity threshold is involved.
+_Avoid_: Rejection, no-answer, guard
 
 **Highlight**:
 The paragraph within a source that the heuristic judges to support the answer. A display aid, not a claim of citation.

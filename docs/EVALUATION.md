@@ -2,9 +2,11 @@
 
 Snapshot of the committed baseline (`eval/baseline.json`, blessed run `20261113T120346Z-f299518`, compare run `20261113T134349Z-f299518`). Regenerate with `./run.sh eval report 20261113T120346Z-f299518` and copy to this file.
 
-> A refusal threshold (`REFUSAL_THRESHOLD=0.7`) was added after this run; it only affects the out-of-scope negative questions, which are excluded from the RAGAS aggregates below. The negative table therefore reflects the pre-threshold run and will be refreshed on the next eval run.
+> A refusal threshold (`REFUSAL_THRESHOLD=0.7`) was added after this run and then removed before the next one: it could not separate out-of-scope from vague in-scope questions (see [ADR 0002](adr/0002-similarity-is-not-a-scope-signal.md)). Refusal is now the generator's decision. The negative table below predates both changes and will be refreshed by the next full run.
 
 > Headline numbers in the README use the **baseline mean** of the two blessed runs (e.g. 0.882 faithfulness); the "Overall" table below is for this single run (0.903).
+
+> Citation counts in this snapshot undercount answers that wrote `[Source 1]` rather than `[1]`; the scoring regex was fixed on 2026-12-03. Compare citation figures across runs only after that date.
 
 # Evaluation run 20261113T120346Z-f299518
 
@@ -60,7 +62,7 @@ _Generated 2026-11-13T13:42:34+00:00. Scores describe this machine, this generat
 
 ## Negative questions (out of scope)
 
-_These three questions were scored before the refusal threshold was added; with `REFUSAL_THRESHOLD=0.7` in place they are expected to return no sources and pass._
+_Scored before the refusal threshold was added and before it was removed; the next full run refreshes this table._
 
 | Question | Result | Sources | Invented citation | Reason |
 |---|---|---|---|---|

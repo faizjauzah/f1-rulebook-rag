@@ -6,7 +6,7 @@ import chromadb
 from app.api.models import QueryRequest, QueryResponse, IngestResponse, HealthResponse, Source, QueryMetadata
 from app.services.ingestion import ingest_pdfs
 from app.services.retrieval import retrieve_chunks, filter_by_threshold
-from app.services.generation import generate_answer, format_sources
+from app.services.generation import REFUSAL_ANSWER, generate_answer, format_sources, is_refusal
 from app.config import config
 
 logger = logging.getLogger(__name__)
@@ -55,15 +55,15 @@ async def query(request: QueryRequest):
         # Retrieve relevant chunks
         chunks = retrieve_chunks(request.question)
         chunks_retrieved = len(chunks)
-        
-        # Refuse when nothing clears the refusal threshold, even if some chunks
-        # cleared the lower similarity threshold (keeps out-of-scope questions
-        # from being answered from weak matches). Direct clause lookups always
-        # have similarity 1.0 and are never refused here.
-        max_similarity = max((c.get("similarity", 0.0) for c in chunks), default=0.0)
-        if not chunks or max_similarity < config.refusal_threshold:
+
+        # Filter by similarity threshold
+        filtered_chunks = filter_by_threshold(chunks)
+
+        # Check if we have relevant results
+        if not filtered_chunks:
+            # No relevant regulations found
             return QueryResponse(
-                answer="I couldn't find any relevant F1 regulations to answer your question. Please try rephrasing or ask about a different topic covered in the 2026 F1 regulations.",
+                answer=REFUSAL_ANSWER,
                 sources=[],
                 metadata=QueryMetadata(
                     model=config.llm_model,
@@ -73,14 +73,14 @@ async def query(request: QueryRequest):
                 )
             )
 
-        # Filter by similarity threshold
-        filtered_chunks = filter_by_threshold(chunks)
-        
-        # Check if we have relevant results
-        if not filtered_chunks:
-            # No relevant regulations found
+        # Generate answer
+        answer = generate_answer(request.question, filtered_chunks)
+
+        # The model refuses when the excerpts don't address the question. A refusal
+        # must not carry sources: the answer would contradict its own evidence.
+        if is_refusal(answer):
             return QueryResponse(
-                answer="I couldn't find any relevant F1 regulations to answer your question. Please try rephrasing or ask about a different topic covered in the 2026 F1 regulations.",
+                answer=REFUSAL_ANSWER,
                 sources=[],
                 metadata=QueryMetadata(
                     model=config.llm_model,
@@ -89,9 +89,6 @@ async def query(request: QueryRequest):
                     response_time_ms=int((time.time() - start_time) * 1000)
                 )
             )
-        
-        # Generate answer
-        answer = generate_answer(request.question, filtered_chunks)
         
         # Format sources
         sources = format_sources(filtered_chunks, answer, request.question)

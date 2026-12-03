@@ -177,9 +177,10 @@ collection: "f1-regs"
 
 top_k: 5
 similarity_threshold: 0.6
-refusal_threshold: 0.7
 pdf_directory: "PDFs"
 ```
+
+`similarity_threshold` decides whether a retrieved clause is shown as a source. It is **not** a scope test: the model decides whether the excerpts answer the question and refuses when they don't (see [`docs/adr/0002-similarity-is-not-a-scope-signal.md`](docs/adr/0002-similarity-is-not-a-scope-signal.md)).
 
 `base_url` must be `localhost`, `host.docker.internal`, or an IP literal that is loopback/private. Anything else fails at startup with a clear error — a guard against the OpenAI SDK silently defaulting to `api.openai.com`. Another machine on your LAN works **by IP**; a LAN hostname like `myserver.local` is rejected, as is any cloud endpoint.
 
@@ -192,7 +193,6 @@ Use LM Studio on a non-default port, or a different server entirely (Ollama, lla
 | `LOCAL_API_KEY`               | `lm-studio`          | Key sent to the local server (only needed if it has auth enabled) |
 | `TOP_K`                       | `5`                  | Sources returned per query                                        |
 | `SIMILARITY_THRESHOLD`        | `0.6`                | Min similarity to keep a source                                   |
-| `REFUSAL_THRESHOLD`           | `0.7`                | Refuse (no sources) when best similarity is below this            |
 | `PDF_DIRECTORY`               | `PDFs`               | PDF input directory                                               |
 | `MAX_CHUNK_CHARS`             | `800`                | Max chars per chunk part                                          |
 | `CHUNK_OVERLAP_CHARS`         | `120`                | Overlap between split parts                                       |
@@ -227,7 +227,7 @@ Use LM Studio on a non-default port, or a different server entirely (Ollama, lla
 ./run.sh eval bless <runA> <runB>   # record the baseline noise band
 ```
 
-33 questions in [`eval/questions.json`](eval/questions.json): 30 verified positives (with human-written `reference` answers and `reference_clauses`) plus 3 out-of-scope negatives. The suite is RAGAS-based (`Faithfulness`, `LLMContextRecall`, `LLMContextPrecisionWithReference`, `AnswerCorrectness`) on top of deterministic checks (`clause_recall`, citations, latency, source counts). One RAGAS context = one retrieved Source (whole clause). Only `verified: true` positives enter the RAGAS aggregates; negatives are scored separately.
+36 questions in [`eval/questions.json`](eval/questions.json): 33 verified positives (with human-written `reference` answers and `reference_clauses`, three of them phrased the way a user would ask) plus 3 out-of-scope negatives. The suite is RAGAS-based (`Faithfulness`, `LLMContextRecall`, `LLMContextPrecisionWithReference`, `AnswerCorrectness`) on top of deterministic checks (`clause_recall`, citations, latency, source counts). One RAGAS context = one retrieved Source (whole clause). Only `verified: true` positives enter the RAGAS aggregates; negatives are scored separately.
 
 **Committed baseline results** — blessed run `20261113T120346Z-f299518` (compared with `20261113T134349Z-f299518`); full breakdown in [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
@@ -252,8 +252,8 @@ These numbers come from the tracked [`eval/baseline.json`](eval/baseline.json): 
 
 **Known limitations surfaced by the eval** (see [`docs/EVALUATION.md`](docs/EVALUATION.md)):
 
-- Out-of-scope questions were **not refused** in this run (3/3 returned sources). A `REFUSAL_THRESHOLD=0.7` guard has since been added; the next run will confirm it.
-- Citation usage is inconsistent (0.27–0.50 of answers cite a source); answer correctness is weakest on hard, multi-clause questions (~0.66).
+- Out-of-scope questions were **not refused** in this run (3/3 returned sources). The guard added afterwards is described in [`docs/adr/0002-similarity-is-not-a-scope-signal.md`](docs/adr/0002-similarity-is-not-a-scope-signal.md); the negative table is refreshed by the next run.
+- Citation usage is inconsistent (0.27–0.50 of answers cite a source); answer correctness is weakest on hard, multi-clause questions (~0.66). Runs before 2026-12-03 undercounted answers that wrote `[Source 1]` instead of `[1]`; the scoring regex now accepts both.
 - Local generation is slow (~77 s mean per question on this hardware).
 
 The judge (`qwen/qwen3.5-9b` by default) must differ from the generator; `./run.sh eval` swaps them via the `lms` CLI (16 GB RAM holds one chat model at a time). Results land in `eval/runs/<run-id>/` (`samples.jsonl`, `scores.json`, `scores.csv`, `summary.md`). `eval/runs/` is gitignored except the committed baseline.

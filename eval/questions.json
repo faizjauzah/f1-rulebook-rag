@@ -295,5 +295,40 @@
     "reference": null,
     "reference_clauses": [],
     "verified": true
+  },
+  {
+    "id": 34,
+    "question": "Explain to me the F1 world championship",
+    "category": "easy",
+    "section": "A",
+    "reference": "The Championship is the FIA Formula One World Championship, made up of the Competitions listed in the International Sporting Calendar, with a maximum of 24 Competitions and a minimum of eight. Two titles are awarded: the Drivers' Championship, to the F1 Driver who has scored the highest number of points, and the Constructors' Championship, to the F1 Team that has scored the highest number of points, in both cases calculated in accordance with Article A2.2 from the results of the Competitions that actually took place.",
+    "reference_clauses": [
+      "A2.1.2",
+      "A2.2.1"
+    ],
+    "verified": true
+  },
+  {
+    "id": 35,
+    "question": "What is the minimum weight of the car?",
+    "category": "easy",
+    "section": "C",
+    "reference": "During the Sprint Qualifying and Qualifying sessions the Minimum Mass is 726 kg plus the Nominal Tyre Mass; in all other sessions it is 724 kg plus the Nominal Tyre Mass. At all times during the Competition the Car Mass must not be less than the Minimum Mass. When a Heat Hazard is declared, the Minimum Mass is increased by the Heat Hazard Mass Increase.",
+    "reference_clauses": [
+      "C4.1"
+    ],
+    "verified": true
+  },
+  {
+    "id": 36,
+    "question": "How many kinds of penalties are there in Formula 1?",
+    "category": "medium",
+    "section": "B,D",
+    "reference": "The regulations set out several kinds of penalty. On track, the stewards may impose a 5-Second Penalty, a 10-Second Penalty, a Drive-Through Penalty or a Stop-and-Go Penalty, with defined procedures for serving each one under Article B1.9.6. Under the Financial Regulations, an F1 Team may instead receive a Financial Penalty, a Minor Sporting Penalty or a Material Sporting Penalty under Article D12.1.",
+    "reference_clauses": [
+      "B1.9.6",
+      "D12.1"
+    ],
+    "verified": true
   }
 ]
